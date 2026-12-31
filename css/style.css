@@ -63,6 +63,10 @@ html, body {
   user-select: none;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 button, input {
   font-family: inherit;
   color: inherit;
