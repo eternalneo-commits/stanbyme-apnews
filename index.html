@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark" data-font="md">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>StanbyME AP News — 영어 받아쓰기 스터디</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 상단 헤더 -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-home" class="brand-btn" title="홈으로">
+          <span class="brand-badge">AP</span>
+          <span class="brand-text">
+            <strong>StanbyME AP News</strong>
+            <small id="header-subtitle">실시간 받아쓰기 스튜디오</small>
+          </span>
+        </button>
+      </div>
+
+      <div class="topbar-center" id="topbar-study-info" hidden>
+        <button id="btn-back-list" class="pill-btn">← 목록</button>
+        <span id="study-header-title" class="study-header-title"></span>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btn-vocab" class="icon-btn" title="단어 복습장">
+          <span>단어장</span>
+          <span id="vocab-count-badge" class="mini-badge">0</span>
+        </button>
+        <button id="btn-font" class="icon-btn" title="글자 크기">Aa</button>
+        <button id="btn-theme" class="icon-btn" title="테마 전환">☀️</button>
+        <button id="btn-refresh" class="icon-btn" title="최신 뉴스 새로고침">↻</button>
+        <button id="btn-exit" class="icon-btn exit-btn" title="앱 종료">종료</button>
+      </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="main-area">
+      <!-- 뷰 1: 홈 / 전체 목록 -->
+      <section id="view-home" class="view active">
+        <!-- 오늘의 뉴스 히어로 카드 -->
+        <div id="hero-container" class="hero-skeleton">
+          <div class="spinner-inline"></div>
+          <span>오늘의 AP 뉴스를 불러오는 중...</span>
+        </div>
+
+        <!-- 필터 & 상태 바 -->
+        <div class="list-toolbar">
+          <div class="filter-tabs" role="tablist">
+            <button class="filter-tab active" data-filter="all">전체 <span id="count-all">-</span></button>
+            <button class="filter-tab" data-filter="todo">미완료</button>
+            <button class="filter-tab" data-filter="done">학습 완료</button>
+            <button class="filter-tab" data-filter="bookmark">북마크</button>
+          </div>
+          <div class="page-jump-wrap">
+            <span id="sync-status" class="sync-status"></span>
+            <label class="jump-label">
+              페이지
+              <input id="input-jump-page" type="number" min="1" max="99" placeholder="1" />
+              <button id="btn-jump-page" class="pill-btn small">이동</button>
+            </label>
+          </div>
+        </div>
+
+        <!-- 뉴스 카드 그리드 -->
+        <div id="news-grid" class="news-grid"></div>
+
+        <!-- 페이지네이션 -->
+        <nav id="pagination" class="pagination" aria-label="페이지 이동"></nav>
+      </section>
+
+      <!-- 뷰 2: 학습 스튜디오 -->
+      <section id="view-study" class="view" hidden>
+        <div class="study-meta-bar">
+          <div class="study-meta-left">
+            <span id="study-badge-date" class="meta-chip"></span>
+            <span id="study-badge-uid" class="meta-chip muted"></span>
+          </div>
+          <div class="study-meta-actions">
+            <button id="btn-bookmark" class="pill-btn">☆ 북마크</button>
+            <button id="btn-mark-done" class="pill-btn success-outline">✓ 학습 완료</button>
+          </div>
+        </div>
+
+        <!-- 5단계 학습 탭 -->
+        <div class="study-tabs" role="tablist">
+          <button class="study-tab active" data-tab="prep">1. 예습</button>
+          <button class="study-tab" data-tab="dictation">2. 받아쓰기</button>
+          <button class="study-tab" data-tab="translate">3. 해석</button>
+          <button class="study-tab" data-tab="vocab">4. 표현 익히기</button>
+          <button class="study-tab" data-tab="read">5. 읽기</button>
+        </div>
+
+        <div id="study-loading" class="loading-box" hidden>
+          <div class="spinner-inline"></div>
+          <span>뉴스 상세 내용을 가져오는 중...</span>
+        </div>
+
+        <div id="study-error" class="error-box" hidden></div>
+
+        <!-- 탭 패널들 -->
+        <div id="study-content" class="study-content">
+          <!-- 1. 예습 -->
+          <div class="tab-panel active" data-panel="prep">
+            <div class="prep-layout">
+              <div class="prep-image-wrap">
+                <img id="prep-thumb" alt="뉴스 썸네일" />
+              </div>
+              <div class="prep-text-wrap">
+                <span class="section-eyebrow">배경 설명 · 학습 시작 전 미리 예습하세요</span>
+                <h2 id="prep-title" class="study-main-title"></h2>
+                <p id="prep-background" class="background-copy"></p>
+                <div class="prep-cta-row">
+                  <button id="btn-prep-play" class="primary-btn lg">▶ 뉴스 듣고 시작하기</button>
+                  <button id="btn-go-dictation" class="secondary-btn lg">받아쓰기로 이동 →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. 받아쓰기 -->
+          <div class="tab-panel" data-panel="dictation">
+            <div class="dictation-toolbar">
+              <div class="mode-switch">
+                <button class="mode-btn active" data-mode="chip">터치 칩 모드</button>
+                <button class="mode-btn" data-mode="input">직접 입력 모드</button>
+              </div>
+              <div class="dictation-actions">
+                <span id="dictation-score" class="score-pill">0 / 0</span>
+                <button id="btn-dict-hint" class="pill-btn">💡 힌트</button>
+                <button id="btn-dict-check" class="pill-btn primary">채점하기</button>
+                <button id="btn-dict-reveal" class="pill-btn">정답 보기</button>
+                <button id="btn-dict-reset" class="pill-btn">다시 풀기</button>
+              </div>
+            </div>
+
+            <div id="dictation-script" class="dictation-script"></div>
+
+            <!-- 터치 칩 선택 영역 -->
+            <div id="chip-bank-wrap" class="chip-bank-wrap">
+              <div class="chip-bank-header">
+                <span id="chip-guide-text">빈칸을 선택하거나 순서대로 아래 표현 칩을 터치하세요.</span>
+              </div>
+              <div id="chip-bank" class="chip-bank"></div>
+            </div>
+          </div>
+
+          <!-- 3. 해석 -->
+          <div class="tab-panel" data-panel="translate">
+            <div class="panel-toolbar">
+              <span class="section-eyebrow">문장별 원문 · 해석 · 핵심 표현</span>
+              <div class="mode-switch">
+                <button class="lang-btn active" data-lang="both">영문+한글</button>
+                <button class="lang-btn" data-lang="en">영문만</button>
+                <button class="lang-btn" data-lang="ko">한글만</button>
+              </div>
+            </div>
+            <div id="sentence-list" class="sentence-list"></div>
+          </div>
+
+          <!-- 4. 표현 익히기 -->
+          <div class="tab-panel" data-panel="vocab">
+            <div class="panel-toolbar">
+              <span class="section-eyebrow">핵심 표현 플래시카드 · 카드를 터치해 뜻을 확인하세요</span>
+              <span id="expr-progress" class="score-pill">0 / 0 암기</span>
+            </div>
+            <div id="flashcard-area" class="flashcard-area"></div>
+            <div id="expr-grid" class="expr-grid"></div>
+          </div>
+
+          <!-- 5. 읽기 (쉐도잉) -->
+          <div class="tab-panel" data-panel="read">
+            <div class="panel-toolbar">
+              <span class="section-eyebrow">전체 스크립트 · 오디오를 반복 재생하며 따라 읽어보세요</span>
+              <button id="btn-read-toggle-ko" class="pill-btn">한글 배경 함께 보기</button>
+            </div>
+            <div id="read-script" class="read-script"></div>
+            <div id="read-bg-box" class="read-bg-box" hidden></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 뷰 3: 단어 복습장 -->
+      <section id="view-vocab" class="view" hidden>
+        <div class="panel-toolbar">
+          <div>
+            <span class="section-eyebrow">저장된 표현 모음</span>
+            <h2 class="study-main-title">나의 단어 복습장</h2>
+          </div>
+          <div class="mode-switch">
+            <button class="vocab-filter-btn active" data-vfilter="all">전체</button>
+            <button class="vocab-filter-btn" data-vfilter="learning">다시 보기</button>
+            <button class="vocab-filter-btn" data-vfilter="known">외웠어요</button>
+          </div>
+        </div>
+        <div id="vocab-notebook-grid" class="expr-grid"></div>
+      </section>
+    </main>
+
+    <!-- 하단 고정 오디오 플레이어 -->
+    <footer id="player-bar" class="player-bar" hidden>
+      <audio id="audio-el" preload="metadata"></audio>
+
+      <div class="player-meta">
+        <div class="player-title" id="player-title">재생 중인 뉴스 없음</div>
+        <div class="player-time">
+          <span id="time-cur">0:00</span> / <span id="time-dur">0:00</span>
+        </div>
+      </div>
+
+      <div class="player-center">
+        <div class="player-controls">
+          <button id="btn-rw5" class="ctrl-btn" title="5초 뒤로">-5s</button>
+          <button id="btn-rw3" class="ctrl-btn" title="3초 뒤로">-3s</button>
+          <button id="btn-play" class="ctrl-btn play-btn" title="재생/일시정지">▶</button>
+          <button id="btn-ff5" class="ctrl-btn" title="5초 앞으로">+5s</button>
+          <button id="btn-loop" class="ctrl-btn toggle-btn" title="전체 반복">🔁 전체</button>
+          <button id="btn-ab-a" class="ctrl-btn toggle-btn" title="구간 반복 시작점 A">A</button>
+          <button id="btn-ab-b" class="ctrl-btn toggle-btn" title="구간 반복 끝점 B">B</button>
+          <button id="btn-ab-clear" class="ctrl-btn" title="구간 반복 해제" hidden>✕</button>
+        </div>
+        <div class="progress-wrap">
+          <div id="progress-track" class="progress-track">
+            <div id="progress-ab-region" class="progress-ab-region" hidden></div>
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="player-right">
+        <div class="speed-group" role="group" aria-label="재생 속도">
+          <button class="speed-btn" data-speed="0.7">0.7x</button>
+          <button class="speed-btn" data-speed="0.85">0.85x</button>
+          <button class="speed-btn active" data-speed="1">1.0x</button>
+          <button class="speed-btn" data-speed="1.15">1.15x</button>
+          <button class="speed-btn" data-speed="1.25">1.25x</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- 토스트 알림 -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/study.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
